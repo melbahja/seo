@@ -212,6 +212,37 @@ class SitemapsTest extends TestCase
 		$this->assertStringContainsString('%D8%A7%D9%87%D9%84%D8%A7-%D8%A8%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85', $content);
 	}
 
+	public function testEncodeSitemapUrlDoesNotDoubleEncode()
+	{
+		// Already-encoded segments must not be encoded a second time (%25D8...)
+		$this->assertSame(
+			'https://example.com/%D8%A7/%D9%87%D9%84%D8%A7',
+			Utils::encodeSitemapUrl('https://example.com/%D8%A7/%D9%87%D9%84%D8%A7')
+		);
+
+		// Raw (unencoded) paths are still encoded as before
+		$this->assertSame(
+			'https://example.com/%D8%A7%D9%87%D9%84%D8%A7-%D8%A8%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85',
+			Utils::encodeSitemapUrl('https://example.com/اهلا-بالعالم')
+		);
+
+		// Port is kept
+		$this->assertSame(
+			'https://example.com:8080/posts/1',
+			Utils::encodeSitemapUrl('https://example.com:8080/posts/1')
+		);
+
+		// Builder level: loc() with an already-encoded URL stays single-encoded
+		$builder = new LinksBuilder(
+			baseUrl: 'https://example.com',
+			mode: OutputMode::MEMORY,
+		);
+		$builder->loc('/%D8%A7');
+		$xml = $builder->render();
+		$this->assertStringContainsString('<loc>https://example.com/%D8%A7</loc>', $xml);
+		$this->assertStringNotContainsString('%25', $xml);
+	}
+
 	public function testVideoRequiredOptionsException()
 	{
 		$this->expectException(SitemapException::class);
@@ -808,6 +839,20 @@ class SitemapsTest extends TestCase
 		$sitemap->render();
 	}
 
+	public function testRegisterInvalidBuilderException()
+	{
+		$this->expectException(SitemapException::class);
+		$this->expectExceptionMessage('The builder must implement SitemapBuilderInterface');
+
+		$sitemap = new Sitemap(
+			baseUrl: 'https://example.com',
+			saveDir: $this->testDir,
+			mode: OutputMode::FILE
+		);
+
+		$sitemap->register('invalid', \stdClass::class);
+	}
+
 	public function testComplexMixedSitemap()
 	{
 		$sitemap = new Sitemap(
@@ -1377,5 +1422,38 @@ class SitemapsTest extends TestCase
 
 		$this->assertStringContainsString('traversable-news.xml', $indexContent);
 		$this->assertStringContainsString('traversable-links.xml', $indexContent);
+	}
+
+
+	public function testStylesheetOption()
+	{
+		$stylesheet = 'https://example.com/sitemap.xsl?a=1&b=2';
+		$pi = '<?xml-stylesheet type="text/xsl" href="https://example.com/sitemap.xsl?a=1&amp;b=2"?>';
+
+		$links = new LinksBuilder(
+			baseUrl: 'https://example.com',
+			mode: OutputMode::MEMORY,
+			options: ['stylesheet' => $stylesheet],
+		);
+		$links->loc('/posts/1');
+		$xml = $links->render();
+		$this->assertStringContainsString($pi, $xml);
+
+		$index = new IndexBuilder(
+			baseUrl: 'https://example.com',
+			mode: OutputMode::MEMORY,
+			options: ['stylesheet' => $stylesheet],
+		);
+		$index->url('/posts.xml');
+		$xml = $index->render();
+		$this->assertStringContainsString($pi, $xml);
+
+		// No PI when stylesheet option is not set
+		$links = new LinksBuilder(
+			baseUrl: 'https://example.com',
+			mode: OutputMode::MEMORY,
+		);
+		$xml = $links->render();
+		$this->assertStringNotContainsString('xml-stylesheet', $xml);
 	}
 }

@@ -47,10 +47,12 @@ class Utils
 			$url['query'] = "?{$url['query']}";
 		}
 
+		$port = isset($url['port']) ? ":{$url['port']}" : '';
+
 		return str_replace(
 			['&', "'", '"', '>', '<'],
 			['&amp;', '&apos;', '&quot;', '&gt;', '&lt;'],
-			$url['scheme'] . "://{$url['host']}{$url['path']}{$url['query']}"
+			$url['scheme'] . "://{$url['host']}{$port}{$url['path']}{$url['query']}"
 		);
 	}
 
@@ -67,14 +69,15 @@ class Utils
 		$url['query'] = $url['query'] ?? '';
 
 		if ($url['path'] !== '') {
-			$url['path'] = implode('/', array_map('rawurlencode', explode('/', $url['path'])));
+			$url['path'] = implode('/', array_map('rawurlencode', array_map('rawurldecode', explode('/', $url['path']))));
 		}
 
 		if ($url['query'] !== '') {
 			$url['query'] = "?{$url['query']}";
 		}
 
-		return "{$url['scheme']}://{$url['host']}{$url['path']}{$url['query']}";
+		$port = isset($url['port']) ? ":{$url['port']}" : '';
+		return "{$url['scheme']}://{$url['host']}{$port}{$url['path']}{$url['query']}";
 	}
 
 	/**
