@@ -182,11 +182,11 @@ echo $metatags;
 <meta property="og:description" content="This is my description" />
 <meta property="og:image" content="https://avatars3.githubusercontent.com/u/8259014" />
 <meta property="og:type" content="website" />
-<meta property="twitter:title" content="PHP SEO" />
-<meta property="twitter:description" content="This is my description" />
-<meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:image" content="https://avatars3.githubusercontent.com/u/8259014" />
-<meta property="twitter:creator" content="Mohamed Elbahja" />
+<meta name="twitter:title" content="PHP SEO" />
+<meta name="twitter:description" content="This is my description" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://avatars3.githubusercontent.com/u/8259014" />
+<meta name="twitter:creator" content="Mohamed Elbahja" />
 ```
 
 
@@ -297,6 +297,15 @@ $sitemap->links(['name' => 'multilang.xml', 'localized' => true], function($buil
     $builder->loc('/page')
             ->alternate('/es/page', 'es')
             ->alternate('/fr/page', 'fr');
+});
+```
+
+### Stylesheet (XSL)
+
+```php
+$sitemap->links(['name' => 'blog.xml', 'stylesheet' => 'https://example.com/sitemap.xsl'], function($builder)
+{
+    $builder->loc('/blog/post-1');
 });
 ```
 
@@ -436,7 +445,7 @@ and many more non-open source projects.
 
 Special thanks to friends who support this work financially:
 
-[![EvoluData](https://www.evoludata.com/display208)](https://www.evoludata.com)
+[![EvoluData](https://evoludata.com/display22)](https://www.evoludata.com)
 
 
 ## References

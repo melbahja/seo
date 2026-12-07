@@ -3,7 +3,6 @@
 return [
 	'itemReviewed' => [
 		'type' => '@Thing',
-		'required' => true,
 	],
 	'ratingValue' => [
 		'type' => 'string|int|float',

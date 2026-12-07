@@ -402,4 +402,127 @@ class SchemaValidationTest extends TestCase
 		$errors = SchemaValidator::validateType('LocalBusiness', $data);
 		$this->assertNull($errors, 'Should pass with valid nested address array');
 	}
+
+	public function testArticleListImageAndAuthorItems()
+	{
+		// list items with two allowed types (url|@ImageObject, @Person|@Organization)
+		$data = [
+			'@type' => 'Article',
+			'headline' => 'Test',
+			'image' => [
+				'https://example.com/image.jpg',
+				['@type' => 'ImageObject', 'url' => 'https://example.com/image2.jpg'],
+			],
+			'author' => [
+				['@type' => 'Person', 'name' => 'Mohamed Elbahja'],
+				['@type' => 'Organization', 'name' => 'Example Org'],
+			],
+		];
+
+		$errors = SchemaValidator::validate($data);
+		$this->assertNull($errors, 'List items matching one of the allowed types should pass');
+
+		// a bad item still fails with the either/or message
+		$data['image'] = ['not-a-url'];
+
+		$errors = SchemaValidator::validate($data);
+		$this->assertIsArray($errors);
+		$this->assertStringContainsString('must be one of: url|@ImageObject', implode(' ', $errors));
+	}
+
+	public function testAggregateRatingWithoutItemReviewed()
+	{
+		// itemReviewed is no longer required (only needed when not nested)
+		$errors = SchemaValidator::validateType('AggregateRating', [
+			'ratingValue' => 4.5,
+			'ratingCount' => 10,
+		]);
+		$this->assertNull($errors);
+
+		// ratingValue is still required
+		$errors = SchemaValidator::validateType('AggregateRating', [
+			'ratingCount' => 10,
+		]);
+		$this->assertIsArray($errors);
+		$this->assertContains('ratingValue is required', $errors);
+	}
+
+	public function testInlineRulesAreApplied()
+	{
+		// Place geo inline rules: latitude/longitude must be float|int
+		$errors = SchemaValidator::validateType('Place', [
+			'name' => 'Somewhere',
+			'geo' => ['latitude' => 'north', 'longitude' => 10.5],
+		]);
+		$this->assertIsArray($errors);
+		$this->assertStringContainsString('latitude', implode(' ', $errors));
+
+		// valid geo passes the inline rules
+		$errors = SchemaValidator::validateType('Place', [
+			'name' => 'Somewhere',
+			'geo' => ['latitude' => 33.57, 'longitude' => -7.58],
+		]);
+		$this->assertNull($errors);
+
+		// Place address inline rules: streetAddress must be a string
+		$errors = SchemaValidator::validateType('Place', [
+			'name' => 'Somewhere',
+			'address' => ['streetAddress' => 123],
+		]);
+		$this->assertIsArray($errors);
+		$this->assertStringContainsString('streetAddress', implode(' ', $errors));
+
+		// LocalBusiness openingHoursSpecification inline rules
+		$errors = SchemaValidator::validateType('LocalBusiness', [
+			'name' => 'Test',
+			'address' => ['@type' => 'PostalAddress', 'streetAddress' => '123 Main St'],
+			'openingHoursSpecification' => [
+				['@type' => 'OpeningHoursSpecification', 'dayOfWeek' => 123, 'opens' => '09:00', 'closes' => '18:00'],
+			],
+		]);
+		$this->assertIsArray($errors);
+		$this->assertStringContainsString('dayOfWeek', implode(' ', $errors));
+	}
+
+	public function testNoRulesFoundStillErrors()
+	{
+		// kept behavior: a @type with no rules file (@Thing for offers) still errors
+		$errors = SchemaValidator::validateType('Product', [
+			'name' => 'Widget',
+			'offers' => ['@type' => 'Offer', 'price' => 9.99],
+		]);
+		$this->assertIsArray($errors);
+		$this->assertStringContainsString('no rules found for @Thing', implode(' ', $errors));
+
+		// a text value where an object is expected still fails (@Thing has no rules file)
+		$errors = SchemaValidator::validateType('Product', [
+			'name' => 'Widget',
+			'offers' => 'cheap',
+		]);
+		$this->assertIsArray($errors);
+		$this->assertStringContainsString('no rules found for @Thing', implode(' ', $errors));
+	}
+
+	public function testDataFeedInlineRules()
+	{
+		// DataFeed element inline rules: dateModified must be iso_date
+		$errors = SchemaValidator::validateType('DataFeed', [
+			'name' => 'Feed',
+			'dataFeedElement' => [
+				['@type' => 'DataFeedItem', 'dateModified' => 'not-a-date'],
+			],
+		]);
+		$this->assertIsArray($errors);
+		$this->assertStringContainsString('dateModified', implode(' ', $errors));
+
+		// valid element passes the inline rules
+		$errors = SchemaValidator::validateType('DataFeed', [
+			'name' => 'Feed',
+			'dataFeedElement' => [
+				['@type' => 'DataFeedItem', 'dateModified' => '2024-01-15'],
+			],
+		]);
+		$this->assertNull($errors);
+	}
+
 }
