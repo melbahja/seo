@@ -294,7 +294,7 @@ class MetaTags implements SeoInterface
 	 */
 	public function twitter(string $name, string $value): self
 	{
-		$this->tags[] = ['meta', ['property' => "twitter:{$name}", 'content' => $value]];
+		$this->tags[] = ['meta', ['name' => "twitter:{$name}", 'content' => $value]];
 		return $this;
 	}
 
@@ -399,15 +399,12 @@ class MetaTags implements SeoInterface
 		{
 			$getType = function($tag)
 			{
-				if (isset($tag[1]['property'])) {
+				if (isset($tag[1]['property']) && str_starts_with($tag[1]['property'], 'og:')) {
+					return 2;
+				}
 
-					if (str_starts_with($tag[1]['property'], 'og:')) {
-						return 2;
-					}
-
-					if (str_starts_with($tag[1]['property'], 'twitter:')) {
-						return 3;
-					}
+				if (isset($tag[1]['name']) && str_starts_with($tag[1]['name'], 'twitter:')) {
+					return 3;
 				}
 
 				if ($tag[0] === 'meta') {

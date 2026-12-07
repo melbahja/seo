@@ -109,7 +109,7 @@ class Sitemap implements SitemapBuilderInterface
 	public function register(string $alias, string $builder): self
 	{
 		if (is_subclass_of($builder, SitemapBuilderInterface::class) === false) {
-			throw new \SitemapException('The builder must implement SitemapBuilderInterface');
+			throw new SitemapException('The builder must implement SitemapBuilderInterface');
 		}
 
 		$this->builders[$alias] = $builder;

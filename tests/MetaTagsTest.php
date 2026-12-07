@@ -20,7 +20,7 @@ class MetaTagsTest extends TestCase
 			'author' => 'Mohamed Elbahja'
 		]);
 
-		$this->assertEquals('<title>My new article</title><meta name="title" content="My new article"><meta name="description" content="My new article about how php is awesome"><meta name="keywords" content="php, programming"><meta name="robots" content="index, nofollow"><meta name="author" content="Mohamed Elbahja"><meta property="og:title" content="My new article"><meta property="og:description" content="My new article about how php is awesome"><meta property="twitter:title" content="My new article"><meta property="twitter:description" content="My new article about how php is awesome">',
+		$this->assertEquals('<title>My new article</title><meta name="title" content="My new article"><meta name="description" content="My new article about how php is awesome"><meta name="keywords" content="php, programming"><meta name="robots" content="index, nofollow"><meta name="author" content="Mohamed Elbahja"><meta property="og:title" content="My new article"><meta property="og:description" content="My new article about how php is awesome"><meta name="twitter:title" content="My new article"><meta name="twitter:description" content="My new article about how php is awesome">',
 			str_replace("\n", '', (string) $metatags)
 		);
 
@@ -39,7 +39,7 @@ class MetaTagsTest extends TestCase
 
 		$this->assertNotEmpty((string) $metatags);
 
-		$this->assertEquals('<title>PHP SEO</title><meta name="title" content="PHP SEO"><meta name="description" content="This is my description"><meta name="author" content="Mohamed Elbahja"><meta property="og:title" content="PHP SEO"><meta property="og:description" content="This is my description"><meta property="og:image" content="https://avatars3.githubusercontent.com/u/8259014"><meta property="twitter:title" content="PHP SEO"><meta property="twitter:description" content="This is my description"><meta property="twitter:card" content="summary_large_image"><meta property="twitter:image" content="https://avatars3.githubusercontent.com/u/8259014"><link href="https://m.example.com" rel="alternate" media="only screen and (max-width: 640px)"><link rel="canonical" href="https://example.com"><link rel="shortlink" href="https://git.io/phpseo"><link rel="amphtml" href="https://apm.example.com"><link rel="alternate" href="https://example.com/es/" hreflang="es-es">',
+		$this->assertEquals('<title>PHP SEO</title><meta name="title" content="PHP SEO"><meta name="description" content="This is my description"><meta name="author" content="Mohamed Elbahja"><meta property="og:title" content="PHP SEO"><meta property="og:description" content="This is my description"><meta property="og:image" content="https://avatars3.githubusercontent.com/u/8259014"><meta name="twitter:title" content="PHP SEO"><meta name="twitter:description" content="This is my description"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://avatars3.githubusercontent.com/u/8259014"><link href="https://m.example.com" rel="alternate" media="only screen and (max-width: 640px)"><link rel="canonical" href="https://example.com"><link rel="shortlink" href="https://git.io/phpseo"><link rel="amphtml" href="https://apm.example.com"><link rel="alternate" href="https://example.com/es/" hreflang="es-es">',
 			str_replace("\n", '', (string)$metatags)
 		);
 
@@ -99,8 +99,8 @@ class MetaTagsTest extends TestCase
 		$this->assertStringContainsString('property="og:type" content="article"', $output);
 		$this->assertStringContainsString('property="og:locale" content="en_US"', $output);
 		$this->assertStringContainsString('property="og:site_name" content="My Site"', $output);
-		$this->assertStringContainsString('property="twitter:card" content="summary_large_image"', $output);
-		$this->assertStringContainsString('property="twitter:author" content="@dev0x0"', $output);
+		$this->assertStringContainsString('name="twitter:card" content="summary_large_image"', $output);
+		$this->assertStringContainsString('name="twitter:author" content="@dev0x0"', $output);
 	}
 
 
@@ -213,7 +213,7 @@ class MetaTagsTest extends TestCase
 
 		$output = (string) $metatags;
 		$this->assertStringContainsString('property="og:url" content="https://example.com/page"', $output);
-		$this->assertStringContainsString('property="twitter:url" content="https://example.com/page"', $output);
+		$this->assertStringContainsString('name="twitter:url" content="https://example.com/page"', $output);
 	}
 
 	public function testHreflangsWithDefault()
@@ -298,8 +298,8 @@ class MetaTagsTest extends TestCase
 
 		$output = (string) $metatags;
 		$this->assertStringContainsString('property="og:image"', $output);
-		$this->assertStringContainsString('property="twitter:card" content="summary"', $output);
-		$this->assertStringContainsString('property="twitter:image"', $output);
+		$this->assertStringContainsString('name="twitter:card" content="summary"', $output);
+		$this->assertStringContainsString('name="twitter:image"', $output);
 	}
 
 	public function testEmptyMetaValueSkipped()
@@ -355,7 +355,7 @@ class MetaTagsTest extends TestCase
 		$metaPos = strpos($output, 'name="description"');
 		$linkPos = strpos($output, 'rel="canonical"');
 		$ogPos = strpos($output, 'property="og:title"');
-		$twitterPos = strpos($output, 'property="twitter:title"');
+		$twitterPos = strpos($output, 'name="twitter:title"');
 
 		$this->assertNotFalse($metaPos);
 		$this->assertNotFalse($linkPos);
@@ -460,9 +460,9 @@ class MetaTagsTest extends TestCase
 		$this->assertInstanceOf(MetaTags::class, $result);
 
 		$output = (string) $metatags;
-		$this->assertStringContainsString('property="twitter:card" content="summary"', $output);
-		$this->assertStringContainsString('property="twitter:author" content="@dev0x0"', $output);
-		$this->assertStringContainsString('property="twitter:site" content="@site"', $output);
+		$this->assertStringContainsString('name="twitter:card" content="summary"', $output);
+		$this->assertStringContainsString('name="twitter:author" content="@dev0x0"', $output);
+		$this->assertStringContainsString('name="twitter:site" content="@site"', $output);
 	}
 
 	public function testPushMethod()
@@ -516,7 +516,7 @@ class MetaTagsTest extends TestCase
 		$this->assertStringContainsString('rel="canonical"', $output);
 		$this->assertStringContainsString('name="google-site-verification"', $output);
 		$this->assertStringContainsString('property="og:type" content="article"', $output);
-		$this->assertStringContainsString('property="twitter:card"', $output);
+		$this->assertStringContainsString('name="twitter:card"', $output);
 		$this->assertStringContainsString('"@type":"Article"', $output);
 		$this->assertStringContainsString('"headline":"Test Article"', $output);
 	}

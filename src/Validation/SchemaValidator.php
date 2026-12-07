@@ -98,7 +98,7 @@ class SchemaValidator
 		return ['Input must be a Schema, Thing, or array'];
 	}
 
-	public static function validateType(string|array $schemaType, array $data): ?array
+	public static function validateType(string|array $schemaType, array $data, array $extraRules = []): ?array
 	{
 		// handle one/multiple types like: ['Article', 'NewsArticle']
 		$types = is_array($schemaType) ? $schemaType : [$schemaType];
@@ -109,6 +109,9 @@ class SchemaValidator
 			$typeRules = self::loadRules($type);
 			$rules     = array_merge($rules, $typeRules);
 		}
+
+		// inline rules from the parent rule (eg: Place geo/address) take precedence
+		$rules = array_merge($rules, $extraRules);
 
 		// validate existing rules.
 		$errors = [];
@@ -183,18 +186,9 @@ class SchemaValidator
 		// union types (string|array|type thing)
 		if (str_contains($type, '|')) {
 
-			$typeMatched = false;
-			$matchedType = null;
-			foreach (explode('|', $type) as $singleType)
-			{
-				if (self::checkType($value, trim($singleType), $rule) === null) {
-					$typeMatched = true;
-					$matchedType = trim($singleType);
-					break;
-				}
-			}
+			$matchedType = self::checkTypeMatched($value, $type, $rule);
 
-			if ($typeMatched === false) {
+			if ($matchedType === null) {
 				return ["{$prop} must be one of: {$type}"];
 			}
 
@@ -203,7 +197,15 @@ class SchemaValidator
 
 				foreach ($value as $index => $item)
 				{
-					if ( ($nErrors = self::checkType($item, $rule['item_type'], [])) !== null) {
+					if (str_contains($rule['item_type'], '|')) {
+
+						if (self::checkTypeMatched($item, $rule['item_type'], $rule) === null) {
+							$errors[] = "{$prop}[{$index}] must be one of: {$rule['item_type']}";
+						}
+						continue;
+					}
+
+					if ( ($nErrors = self::checkType($item, $rule['item_type'], $rule)) !== null) {
 						foreach ($nErrors as $error)
 						{
 							$errors[] = "{$prop}[{$index}] {$error}";
@@ -231,7 +233,15 @@ class SchemaValidator
 
 			foreach ($value as $index => $item)
 			{
-				if ( ($nErrors = self::checkType($item, $rule['item_type'], [])) !== null) {
+				if (str_contains($rule['item_type'], '|')) {
+
+					if (self::checkTypeMatched($item, $rule['item_type'], $rule) === null) {
+						$errors[] = "{$prop}[{$index}] must be one of: {$rule['item_type']}";
+					}
+					continue;
+				}
+
+				if ( ($nErrors = self::checkType($item, $rule['item_type'], $rule)) !== null) {
 					foreach ($nErrors as $error)
 					{
 						$errors[] = "{$prop}[{$index}] {$error}";
@@ -241,6 +251,23 @@ class SchemaValidator
 		}
 
 		return empty($errors) ? null : $errors;
+	}
+
+	/**
+	 * Check a value against a single type or multiple (a|b|c).
+	 *
+	 * @return string|null null when none matches
+	 */
+	private static function checkTypeMatched($value, string $type, array $rule): ?string
+	{
+		foreach (explode('|', $type) as $singleType)
+		{
+			if (self::checkType($value, trim($singleType), $rule) === null) {
+				return trim($singleType);
+			}
+		}
+
+		return null;
 	}
 
 	private static function checkType($value, string $type, array $rule): ?array
@@ -286,8 +313,8 @@ class SchemaValidator
 				return ["expected @type '{$ruleName}', got '{$value['@type']}'"];
 			}
 
-			// recursive rules validation
-			$errors = array_merge($errors, self::validateType($ruleName, $value) ?? []);
+			// recursive rules validation (inline rules included)
+			$errors = array_merge($errors, self::validateType($ruleName, $value, $baseRules) ?? []);
 
 			return empty($errors) ? null : $errors;
 		}
@@ -405,6 +432,10 @@ class SchemaValidator
 
 	private static function loadRules(string $schemaType): array
 	{
+		if ($schemaType === '' || !ctype_alpha($schemaType[0]) || !ctype_alnum($schemaType)) {
+			return [];
+		}
+
 		if (!file_exists($ruleFile = __DIR__ . "/SchemaRules/{$schemaType}.php")) {
 			return [];
 		}
